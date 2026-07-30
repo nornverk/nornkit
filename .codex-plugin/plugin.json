@@ -1,0 +1,32 @@
+{
+  "name": "nornkit",
+  "version": "0.1.0",
+  "description": "An engineering toolkit for Claude Code and Codex.",
+  "author": {
+    "name": "Terje Torkelsen",
+    "email": "tertork@gmail.com"
+  },
+  "repository": "https://github.com/nornverk/nornkit",
+  "license": "Apache-2.0",
+  "keywords": [
+    "workflow",
+    "engineering",
+    "toolkit"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Nornkit",
+    "shortDescription": "Engineering workflows and coding practices",
+    "longDescription": "Nornkit gives Codex a consistent process for product definition, architecture decisions, implementation, review, and documentation.",
+    "developerName": "Nornverk",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Skills",
+      "MCP"
+    ],
+    "defaultPrompt": [
+      "Use Nornkit to plan and implement this project with its documented workflow and coding practices."
+    ]
+  }
+}

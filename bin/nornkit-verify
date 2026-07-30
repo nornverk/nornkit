@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Standard nornkit verification suite. Run from a project repo root.
+# Builders, reviewers, and CI treat this as the single definition of "checks pass".
+set -uo pipefail
+
+PM=pnpm
+command -v pnpm >/dev/null 2>&1 || PM=npm
+
+fail=0
+for s in check lint test build; do
+	if [ "$(npm pkg get "scripts.$s" 2>/dev/null)" != "{}" ]; then
+		echo "▶ $PM run $s"
+		if ! $PM run "$s"; then
+			echo "✗ $s failed"
+			fail=1
+		fi
+	else
+		echo "– skipping $s (no script defined)"
+	fi
+done
+
+if [ "$fail" -eq 0 ]; then
+	echo "✓ nornkit-verify passed"
+else
+	echo "✗ nornkit-verify FAILED"
+fi
+exit "$fail"

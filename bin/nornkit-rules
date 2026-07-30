@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Copy nornkit rules into a project's .claude/rules/nornkit/.
+#
+# Claude Code only reads rules from .claude/rules/ and ~/.claude/rules/, and
+# "rules" is not a plugin manifest field, so a plugin cannot ship them. They are
+# copied into the project and committed, which is what gives the whole team the
+# same standards.
+#
+#   nornkit-rules                     list available rule sets
+#   nornkit-rules typescript python   install common + those languages
+#   nornkit-rules --all               install common + every language
+#   nornkit-rules --force typescript  overwrite an already-installed set
+#
+# Run from the target project root, or set NORNKIT_TARGET.
+set -euo pipefail
+shopt -s nullglob
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PLUGIN_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+RULES_SRC="$PLUGIN_ROOT/rules"
+
+TARGET="${NORNKIT_TARGET:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
+DEST="$TARGET/.claude/rules/nornkit"
+
+if [ ! -d "$RULES_SRC/common" ]; then
+	echo "error: no rules/common in $PLUGIN_ROOT" >&2
+	exit 1
+fi
+
+available() {
+	local dir
+	for dir in "$RULES_SRC"/*/; do
+		dir="${dir%/}"
+		[ "$(basename "$dir")" = common ] && continue
+		basename "$dir"
+	done
+}
+
+force=0
+languages=()
+for arg in "$@"; do
+	case "$arg" in
+	--force | -f) force=1 ;;
+	--all | -a) while IFS= read -r l; do languages+=("$l"); done < <(available) ;;
+	-*)
+		echo "error: unknown option $arg" >&2
+		exit 2
+		;;
+	*) languages+=("$arg") ;;
+	esac
+done
+
+if [ "${#languages[@]}" -eq 0 ]; then
+	echo "Available rule sets:"
+	echo "  common (always installed)"
+	while IFS= read -r l; do echo "  $l"; done < <(available)
+	echo
+	echo "Usage: nornkit-rules <language>... [--force]"
+	exit 0
+fi
+
+# Validate every requested language before copying anything, so a typo does not
+# leave a half-installed rules directory.
+for lang in "${languages[@]}"; do
+	if [ ! -d "$RULES_SRC/$lang" ] || [ "$lang" = common ]; then
+		echo "error: no rule set '$lang'. Run nornkit-rules with no arguments to list." >&2
+		exit 1
+	fi
+done
+
+mkdir -p "$DEST"
+
+# Copy whole directories. Never flatten: common/ and each language directory hold
+# files with the same names, and language files link to ../common/.
+install_set() {
+	local name="$1"
+	if [ -e "$DEST/$name" ] && [ "$force" -eq 0 ]; then
+		echo "– $name already installed (--force to overwrite)"
+		return
+	fi
+	rm -rf "$DEST/$name"
+	cp -R "$RULES_SRC/$name" "$DEST/$name"
+	echo "✓ $name"
+}
+
+install_set common
+for lang in "${languages[@]}"; do
+	install_set "$lang"
+done
+
+cat <<EOF
+
+Rules installed to ${DEST#"$TARGET"/}
+Commit them so the team shares the same standards.
+
+common/ loads every session. Language rules are scoped with 'paths' frontmatter
+and load only when Claude reads a matching file. Run /context in a session to
+confirm what loaded.
+EOF

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "nornverk",
+  "owner": {
+    "name": "Nornverk",
+    "email": "tertork@gmail.com"
+  },
+  "metadata": {
+    "description": "Engineering workflows, coding rules, and technical skills from Nornverk."
+  },
+  "plugins": [
+    {
+      "name": "nornkit",
+      "description": "An engineering toolkit for Claude Code and Codex.",
+      "version": "0.1.0",
+      "author": {
+        "name": "Terje Torkelsen",
+        "email": "tertork@gmail.com"
+      },
+      "source": "./",
+      "category": "development",
+      "homepage": "https://github.com/nornverk/nornkit",
+      "tags": [
+        "workflow",
+        "engineering",
+        "rules",
+        "toolkit"
+      ]
+    }
+  ]
+}
